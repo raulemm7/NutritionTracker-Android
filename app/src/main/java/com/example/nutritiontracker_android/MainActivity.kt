@@ -4,44 +4,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import com.example.nutritiontracker_android.data.network.RetrofitClient
+import com.example.nutritiontracker_android.data.network.TokenManager
+import com.example.nutritiontracker_android.navigation.AppNavigation
 import com.example.nutritiontracker_android.ui.theme.NutritionTrackerAndroidTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // Initialize TokenManager and RetrofitClient
+        val tokenManager = TokenManager(applicationContext)
+        RetrofitClient.initialize(tokenManager)
+        
         enableEdgeToEdge()
         setContent {
             NutritionTrackerAndroidTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                AppNavigation(tokenManager = tokenManager)
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    NutritionTrackerAndroidTheme {
-        Greeting("Android")
     }
 }
