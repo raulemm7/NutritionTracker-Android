@@ -17,14 +17,20 @@ Android nutrition tracking app built with **Jetpack Compose**, **Kotlin**, and *
 com.example.nutritiontracker_android/
 ├── data/
 │   ├── DietEntry.kt           # Data models with @SerializedName annotations
+│   ├── Meal.kt                # Meal data model (Breakfast, Lunch, Dinner)
+│   ├── Food.kt                # Food item data model with calories
+│   ├── local/
+│   │   └── LocalDatabase.kt   # JSON-based local storage using SharedPreferences
 │   └── network/
-│       ├── RetrofitClient.kt  # Singleton Retrofit instance
+│       ├── RetrofitClient.kt  # Singleton Retrofit instance with OkHttp
 │       ├── AuthService.kt     # Auth API interface + AuthApi object
+│       ├── AuthInterceptor.kt # JWT token interceptor for Authorization headers
+│       ├── TokenManager.kt    # JWT token storage via SharedPreferences
 │       └── DietApiService.kt  # Diet API interface + DietApi object
 ├── ui/
 │   ├── login/                 # LoginScreen + LoginViewModel
-│   ├── list/                  # ListScreen + ListViewModel
-│   ├── edit/                  # EditScreen (currently placeholder)
+│   ├── list/                  # ListScreen + ListViewModel (displays meals)
+│   ├── edit/                  # EditScreen + EditViewModel (manages foods)
 │   └── theme/                 # Color, Type, Theme composables
 ├── navigation/
 │   └── AppNavigation.kt       # NavHost with routes: login, list, edit/{itemId}
@@ -45,25 +51,28 @@ com.example.nutritiontracker_android/
 ### Network Layer
 - Base URL: `https://my-json-server.typicode.com/` (placeholder)
 - API objects (e.g., `AuthApi`, `DietApi`) expose `retrofitService` lazily
-- **Current workaround**: ViewModels catch API failures and load sample data for testing
-- `LoginViewModel` simulates success on error (comment notes this is temporary)
+- **Local Storage**: `LocalDatabase` class uses SharedPreferences with JSON serialization for persistent data
+- **Fallback Strategy**: Try API first, if fails (HTTP 404), use LocalDatabase automatically
+- All data (meals, foods) persists between app sessions via JSON storage
 
 ## Homework Requirements (Not Yet Implemented)
 
 ### Master-Detail Structure
-**Master**: Meal categories (Breakfast, Lunch, Dinner)  
-**Detail**: Food items within each meal with add/delete functionality
+**Master**: Meal categories (Breakfast, Lunch, Dinner) ✅ IMPLEMENTED  
+**Detail**: Food items within each meal with add/delete functionality ✅ IMPLEMENTED
 
-### Implementation Guidelines
-1. **Data Models**: Create `Meal(id, name, mealType)` and `Food(id, name, calories, mealId)` data classes
-2. **API Services**: Add endpoints in `DietApiService` for meals and foods CRUD operations
-3. **List Screen**: Refactor to show meal categories instead of generic diet entries
-4. **Edit Screen**: Build detail view with:
+### Implementation Status
+1. **Data Models** ✅: `Meal(id, name, mealType)` and `Food(id, name, calories, mealId)` created
+2. **API Services** ✅: CRUD endpoints added in `DietApiService` for meals and foods
+3. **List Screen** ✅: Displays 3 meal categories (Breakfast, Lunch, Dinner)
+4. **Edit Screen** ✅: Full food management with:
    - Display foods for selected meal
    - Add food form (TextField + Button)
    - Delete button per food item
-   - Save/Cancel actions with navigation back to list
-5. **Authentication**: JWT token storage (use `SharedPreferences` or DataStore) and add interceptor to Retrofit for Authorization headers
+   - Total calories display
+   - Back navigation to meals list
+5. **Authentication** ✅: JWT token storage via `TokenManager` + `AuthInterceptor` for Authorization headers
+6. **Local Storage** ✅: `LocalDatabase` class persists all data in JSON format via SharedPreferences
 
 ### Sample Data Structure for Testing
 ```kotlin

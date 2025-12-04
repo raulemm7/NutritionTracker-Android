@@ -17,9 +17,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.nutritiontracker_android.data.local.LocalDatabase
 
 @Composable
-fun ListScreen(navController: NavController, listViewModel: ListViewModel = viewModel()) {
+fun ListScreen(
+    navController: NavController,
+    localDatabase: LocalDatabase,
+    listViewModel: ListViewModel = viewModel { ListViewModel(localDatabase) }
+) {
     val meals by listViewModel.meals.collectAsState()
 
     Column(

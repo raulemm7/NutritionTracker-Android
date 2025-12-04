@@ -4,12 +4,13 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nutritiontracker_android.data.Meal
+import com.example.nutritiontracker_android.data.local.LocalDatabase
 import com.example.nutritiontracker_android.data.network.DietApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-class ListViewModel : ViewModel() {
+class ListViewModel(private val localDatabase: LocalDatabase) : ViewModel() {
 
     private val _meals = MutableStateFlow<List<Meal>>(emptyList())
     val meals: StateFlow<List<Meal>> = _meals
@@ -21,19 +22,15 @@ class ListViewModel : ViewModel() {
     private fun fetchMeals() {
         viewModelScope.launch {
             try {
-                _meals.value = DietApi.retrofitService.getMeals()
+                // Try API first
+                val apiMeals = DietApi.retrofitService.getMeals()
+                _meals.value = apiMeals
+                Log.d("ListViewModel", "Loaded meals from API")
             } catch (e: Exception) {
-                Log.e("ListViewModel", "Failed to fetch meals, loading sample data.", e)
-                _meals.value = getSampleMeals()
+                // Fallback to local database
+                Log.d("ListViewModel", "Loading meals from local database")
+                _meals.value = localDatabase.getMeals()
             }
         }
-    }
-
-    private fun getSampleMeals(): List<Meal> {
-        return listOf(
-            Meal(1, "Breakfast", "breakfast"),
-            Meal(2, "Lunch", "lunch"),
-            Meal(3, "Dinner", "dinner")
-        )
     }
 }

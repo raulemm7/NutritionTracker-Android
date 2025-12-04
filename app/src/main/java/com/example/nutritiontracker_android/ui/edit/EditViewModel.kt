@@ -5,12 +5,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nutritiontracker_android.data.Food
 import com.example.nutritiontracker_android.data.Meal
+import com.example.nutritiontracker_android.data.local.LocalDatabase
 import com.example.nutritiontracker_android.data.network.DietApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-class EditViewModel(private val mealId: Int) : ViewModel() {
+class EditViewModel(
+    private val mealId: Int,
+    private val localDatabase: LocalDatabase
+) : ViewModel() {
 
     private val _meal = MutableStateFlow<Meal?>(null)
     val meal: StateFlow<Meal?> = _meal
@@ -32,12 +36,15 @@ class EditViewModel(private val mealId: Int) : ViewModel() {
         viewModelScope.launch {
             _isLoading.value = true
             try {
+                // Try API first
                 _meal.value = DietApi.retrofitService.getMeal(mealId)
                 _foods.value = DietApi.retrofitService.getFoodsForMeal(mealId)
+                Log.d("EditViewModel", "Loaded data from API")
             } catch (e: Exception) {
-                Log.e("EditViewModel", "Failed to fetch meal and foods, loading sample data.", e)
-                _meal.value = getSampleMeal(mealId)
-                _foods.value = getSampleFoods(mealId)
+                // Fallback to local database
+                Log.d("EditViewModel", "Loading data from local database")
+                _meal.value = localDatabase.getMeal(mealId)
+                _foods.value = localDatabase.getFoodsForMeal(mealId)
             } finally {
                 _isLoading.value = false
             }
@@ -57,25 +64,28 @@ class EditViewModel(private val mealId: Int) : ViewModel() {
         viewModelScope.launch {
             try {
                 val newFood = Food(
-                    id = (_foods.value.maxOfOrNull { it.id } ?: 0) + 1,
+                    id = 0, // Will be assigned by database
                     name = name,
                     calories = calories,
                     mealId = mealId
                 )
-                val addedFood = DietApi.retrofitService.addFood(mealId, newFood)
-                _foods.value = _foods.value + addedFood
+                
+                // Try API first
+                try {
+                    val addedFood = DietApi.retrofitService.addFood(mealId, newFood)
+                    _foods.value = _foods.value + addedFood
+                    Log.d("EditViewModel", "Added food via API")
+                } catch (e: Exception) {
+                    // Use local database
+                    Log.d("EditViewModel", "Adding food to local database")
+                    val addedFood = localDatabase.addFood(newFood)
+                    _foods.value = _foods.value + addedFood
+                }
+                
                 _errorMessage.value = null
             } catch (e: Exception) {
-                Log.e("EditViewModel", "Failed to add food via API, adding locally.", e)
-                // Add locally for testing
-                val newFood = Food(
-                    id = (_foods.value.maxOfOrNull { it.id } ?: 0) + 1,
-                    name = name,
-                    calories = calories,
-                    mealId = mealId
-                )
-                _foods.value = _foods.value + newFood
-                _errorMessage.value = null
+                Log.e("EditViewModel", "Failed to add food", e)
+                _errorMessage.value = "Failed to add food"
             }
         }
     }
@@ -83,47 +93,24 @@ class EditViewModel(private val mealId: Int) : ViewModel() {
     fun deleteFood(foodId: Int) {
         viewModelScope.launch {
             try {
-                DietApi.retrofitService.deleteFood(foodId)
-                _foods.value = _foods.value.filter { it.id != foodId }
+                // Try API first
+                try {
+                    DietApi.retrofitService.deleteFood(foodId)
+                    _foods.value = _foods.value.filter { it.id != foodId }
+                    Log.d("EditViewModel", "Deleted food via API")
+                } catch (e: Exception) {
+                    // Use local database
+                    Log.d("EditViewModel", "Deleting food from local database")
+                    localDatabase.deleteFood(foodId)
+                    _foods.value = _foods.value.filter { it.id != foodId }
+                }
             } catch (e: Exception) {
-                Log.e("EditViewModel", "Failed to delete food via API, deleting locally.", e)
-                // Delete locally for testing
-                _foods.value = _foods.value.filter { it.id != foodId }
+                Log.e("EditViewModel", "Failed to delete food", e)
             }
         }
     }
 
     fun getTotalCalories(): Int {
         return _foods.value.sumOf { it.calories }
-    }
-
-    private fun getSampleMeal(id: Int): Meal {
-        return when (id) {
-            1 -> Meal(1, "Breakfast", "breakfast")
-            2 -> Meal(2, "Lunch", "lunch")
-            3 -> Meal(3, "Dinner", "dinner")
-            else -> Meal(id, "Unknown Meal", "unknown")
-        }
-    }
-
-    private fun getSampleFoods(mealId: Int): List<Food> {
-        return when (mealId) {
-            1 -> listOf(
-                Food(1, "Oatmeal", 150, mealId),
-                Food(2, "Banana", 105, mealId),
-                Food(3, "Coffee", 2, mealId)
-            )
-            2 -> listOf(
-                Food(4, "Chicken Salad", 350, mealId),
-                Food(5, "Apple", 95, mealId),
-                Food(6, "Water", 0, mealId)
-            )
-            3 -> listOf(
-                Food(7, "Grilled Salmon", 450, mealId),
-                Food(8, "Broccoli", 55, mealId),
-                Food(9, "Brown Rice", 215, mealId)
-            )
-            else -> emptyList()
-        }
     }
 }
