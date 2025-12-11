@@ -7,15 +7,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import com.example.nutritiontracker_android.worker.DailyReminderWorker
+import java.util.concurrent.TimeUnit
 
 @Composable
 fun ListScreen(
@@ -56,12 +63,48 @@ fun ListScreen(
                 fontWeight = FontWeight.Bold
             )
             
-            FloatingActionButton(
-                onClick = { showAddMealDialog = true },
-                modifier = Modifier.size(48.dp)
-            ) {
-                Text("+", style = MaterialTheme.typography.headlineMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Sync button
+                IconButton(
+                    onClick = {
+                        com.example.nutritiontracker_android.worker.WorkManagerScheduler
+                            .triggerImmediateSync(navController.context)
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Sync Data"
+                    )
+                }
+                
+                // Add meal button
+                FloatingActionButton(
+                    onClick = { showAddMealDialog = true },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Text("+", style = MaterialTheme.typography.headlineMedium)
+                }
             }
+        }
+        
+        Spacer(modifier = Modifier.height(8.dp))
+        
+        // Demo: Test notification button
+        val context = LocalContext.current
+        Button(
+            onClick = {
+                val testRequest = OneTimeWorkRequestBuilder<DailyReminderWorker>()
+                    .setInitialDelay(5, TimeUnit.SECONDS)
+                    .setInputData(workDataOf(DailyReminderWorker.KEY_MEAL_TYPE to "breakfast"))
+                    .build()
+                WorkManager.getInstance(context).enqueue(testRequest)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondary
+            )
+        ) {
+            Text("🔔 Test Notification (5 seconds)")
         }
         
         Spacer(modifier = Modifier.height(8.dp))
