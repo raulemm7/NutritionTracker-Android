@@ -4,8 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +28,11 @@ import com.example.nutritiontracker_android.data.local.LocalDatabase
 fun ListScreen(
     navController: NavController,
     localDatabase: LocalDatabase,
-    listViewModel: ListViewModel = viewModel { ListViewModel(localDatabase) }
+    tokenManager: com.example.nutritiontracker_android.data.network.TokenManager,
+    listViewModel: ListViewModel = viewModel { ListViewModel(localDatabase, tokenManager) }
 ) {
     val meals by listViewModel.meals.collectAsState()
+    val selectedDate by listViewModel.selectedDate.collectAsState()
 
     Column(
         modifier = Modifier
@@ -36,8 +43,57 @@ fun ListScreen(
             text = "Your Meals",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(bottom = 8.dp)
         )
+        
+        // Date selector
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = { listViewModel.changeDate(-1) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Previous Day"
+                    )
+                }
+                
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = formatDateDisplay(selectedDate),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = selectedDate,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+                    )
+                }
+                
+                IconButton(
+                    onClick = { listViewModel.changeDate(1) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowForward,
+                        contentDescription = "Next Day"
+                    )
+                }
+            }
+        }
         
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -46,7 +102,7 @@ fun ListScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { navController.navigate("edit/${meal.id}") },
+                        .clickable { navController.navigate("edit/${meal.id}/$selectedDate") },
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Row(
@@ -71,5 +127,16 @@ fun ListScreen(
                 }
             }
         }
+    }
+}
+
+private fun formatDateDisplay(dateString: String): String {
+    return try {
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val formatter = java.text.SimpleDateFormat("EEEE, MMM dd", java.util.Locale.getDefault())
+        val date = parser.parse(dateString)
+        formatter.format(date ?: java.util.Date())
+    } catch (e: Exception) {
+        dateString
     }
 }

@@ -11,6 +11,11 @@ import com.example.nutritiontracker_android.ui.login.LoginScreen
 import com.example.nutritiontracker_android.ui.list.ListScreen
 import com.example.nutritiontracker_android.ui.edit.EditScreen
 
+private fun getCurrentDate(): String {
+    val formatter = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+    return formatter.format(java.util.Date())
+}
+
 @Composable
 fun AppNavigation(
     tokenManager: TokenManager,
@@ -22,14 +27,21 @@ fun AppNavigation(
             LoginScreen(navController = navController, tokenManager = tokenManager)
         }
         composable("list") {
-            ListScreen(navController = navController, localDatabase = localDatabase)
+            ListScreen(
+                navController = navController,
+                localDatabase = localDatabase,
+                tokenManager = tokenManager
+            )
         }
-        composable("edit/{itemId}") { backStackEntry ->
+        composable("edit/{itemId}/{date}") { backStackEntry ->
             val itemId = backStackEntry.arguments?.getString("itemId")?.toIntOrNull() ?: 1
+            val date = backStackEntry.arguments?.getString("date") ?: getCurrentDate()
             EditScreen(
                 navController = navController,
                 mealId = itemId,
-                localDatabase = localDatabase
+                date = date,
+                localDatabase = localDatabase,
+                tokenManager = tokenManager
             )
         }
     }

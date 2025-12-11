@@ -9,6 +9,7 @@ class TokenManager(context: Context) {
     
     companion object {
         private const val TOKEN_KEY = "jwt_token"
+        private const val USERNAME_KEY = "current_username"
     }
     
     fun saveToken(token: String) {
@@ -19,8 +20,19 @@ class TokenManager(context: Context) {
         return prefs.getString(TOKEN_KEY, null)
     }
     
+    fun saveUsername(username: String) {
+        prefs.edit().putString(USERNAME_KEY, username).apply()
+    }
+    
+    fun getUsername(): String? {
+        return prefs.getString(USERNAME_KEY, null)
+    }
+    
     fun clearToken() {
-        prefs.edit().remove(TOKEN_KEY).apply()
+        prefs.edit()
+            .remove(TOKEN_KEY)
+            .remove(USERNAME_KEY)
+            .apply()
     }
     
     fun hasToken(): Boolean {

@@ -7,13 +7,16 @@ import com.example.nutritiontracker_android.data.Food
 import com.example.nutritiontracker_android.data.Meal
 import com.example.nutritiontracker_android.data.local.LocalDatabase
 import com.example.nutritiontracker_android.data.network.DietApi
+import com.example.nutritiontracker_android.data.network.TokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class EditViewModel(
     private val mealId: Int,
-    private val localDatabase: LocalDatabase
+    private val date: String,
+    private val localDatabase: LocalDatabase,
+    private val tokenManager: TokenManager
 ) : ViewModel() {
 
     private val _meal = MutableStateFlow<Meal?>(null)
@@ -28,7 +31,11 @@ class EditViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
 
+    private val username: String
+        get() = tokenManager.getUsername() ?: "user"
+
     init {
+        Log.d("EditViewModel", "Initializing EditViewModel with mealId: $mealId, date: $date, username: $username")
         loadMealAndFoods()
     }
 
@@ -39,12 +46,14 @@ class EditViewModel(
                 // Try API first
                 _meal.value = DietApi.retrofitService.getMeal(mealId)
                 _foods.value = DietApi.retrofitService.getFoodsForMeal(mealId)
-                Log.d("EditViewModel", "Loaded data from API")
+                Log.d("EditViewModel", "Loaded data from API for user: $username, date: $date")
             } catch (e: Exception) {
-                // Fallback to local database
-                Log.d("EditViewModel", "Loading data from local database")
-                _meal.value = localDatabase.getMeal(mealId)
-                _foods.value = localDatabase.getFoodsForMeal(mealId)
+                // Fallback to local database with user-specific data
+                Log.d("EditViewModel", "Loading data from local database for user: $username, date: $date, mealId: $mealId")
+                _meal.value = localDatabase.getMeal(username, date, mealId)
+                val foods = localDatabase.getFoodsForMeal(username, date, mealId)
+                Log.d("EditViewModel", "Loaded ${foods.size} foods from database")
+                _foods.value = foods
             } finally {
                 _isLoading.value = false
             }
@@ -73,13 +82,13 @@ class EditViewModel(
                 // Try API first
                 try {
                     val addedFood = DietApi.retrofitService.addFood(mealId, newFood)
-                    _foods.value = _foods.value + addedFood
-                    Log.d("EditViewModel", "Added food via API")
+                    _foods.value += addedFood
+                    Log.d("EditViewModel", "Added food via API for user: $username")
                 } catch (e: Exception) {
-                    // Use local database
-                    Log.d("EditViewModel", "Adding food to local database")
-                    val addedFood = localDatabase.addFood(newFood)
-                    _foods.value = _foods.value + addedFood
+                    // Use local database with user-specific storage
+                    Log.d("EditViewModel", "Adding food to local database for user: $username, date: $date")
+                    val addedFood = localDatabase.addFood(username, date, newFood)
+                    _foods.value += addedFood
                 }
                 
                 _errorMessage.value = null
@@ -97,11 +106,11 @@ class EditViewModel(
                 try {
                     DietApi.retrofitService.deleteFood(foodId)
                     _foods.value = _foods.value.filter { it.id != foodId }
-                    Log.d("EditViewModel", "Deleted food via API")
+                    Log.d("EditViewModel", "Deleted food via API for user: $username")
                 } catch (e: Exception) {
-                    // Use local database
-                    Log.d("EditViewModel", "Deleting food from local database")
-                    localDatabase.deleteFood(foodId)
+                    // Use local database with user-specific storage
+                    Log.d("EditViewModel", "Deleting food from local database for user: $username, date: $date")
+                    localDatabase.deleteFood(username, date, foodId)
                     _foods.value = _foods.value.filter { it.id != foodId }
                 }
             } catch (e: Exception) {

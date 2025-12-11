@@ -22,23 +22,36 @@ class LoginViewModel(private val tokenManager: TokenManager) : ViewModel() {
     private val _loginResult = MutableStateFlow<LoginResult>(LoginResult.Idle)
     val loginResult: StateFlow<LoginResult> = _loginResult
 
+    private val validCredentials = mapOf(
+        "admin" to "admin",
+        "user" to "pass123",
+        "test" to "test"
+    )
+
     fun login(username: String, password: String) {
         viewModelScope.launch {
             _loginResult.value = LoginResult.Loading
-            try {
-                // This call will fail because the mock server doesn't support the POST endpoint.
-                val response = AuthApi.retrofitService.login(LoginRequest(username, password))
-                tokenManager.saveToken(response.token)
-                _loginResult.value = LoginResult.Success
-            } catch (e: Exception) {
-                // For the purpose of this homework, we'll simulate a successful login
-                // to allow navigation to the list screen.
-                Log.e("LoginViewModel", "Login API call failed, simulating success.", e)
-                tokenManager.saveToken("mock_jwt_token_12345")
-                _loginResult.value = LoginResult.Success
+            
+            // Validate empty fields
+            if (username.isBlank() || password.isBlank()) {
+                _loginResult.value = LoginResult.Error("Username and password cannot be empty")
+                return@launch
+            }
+            
+            // Simulate a short network delay
+            kotlinx.coroutines.delay(500)
+            
+            // Check against hardcoded credentials
+            if (validCredentials[username] == password) {
+                Log.d("LoginViewModel", "Login successful for user: $username")
                 
-                // In a real application with a working backend, you would handle the error:
-                // _loginResult.value = LoginResult.Error("Login failed: " + e.message)
+                // Generate and save a mock JWT token
+                val mockToken = "jwt_token_${username}_${System.currentTimeMillis()}"
+                tokenManager.saveToken(mockToken)
+                tokenManager.saveUsername(username)
+                _loginResult.value = LoginResult.Success
+            } else {
+                _loginResult.value = LoginResult.Error("Invalid username or password")
             }
         }
     }

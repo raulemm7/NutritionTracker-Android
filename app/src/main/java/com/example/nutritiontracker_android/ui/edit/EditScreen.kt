@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,8 +23,10 @@ import com.example.nutritiontracker_android.data.local.LocalDatabase
 fun EditScreen(
     navController: NavController,
     mealId: Int,
+    date: String,
     localDatabase: LocalDatabase,
-    editViewModel: EditViewModel = viewModel { EditViewModel(mealId, localDatabase) }
+    tokenManager: com.example.nutritiontracker_android.data.network.TokenManager,
+    editViewModel: EditViewModel = viewModel { EditViewModel(mealId, date, localDatabase, tokenManager) }
 ) {
     val meal by editViewModel.meal.collectAsState()
     val foods by editViewModel.foods.collectAsState()
