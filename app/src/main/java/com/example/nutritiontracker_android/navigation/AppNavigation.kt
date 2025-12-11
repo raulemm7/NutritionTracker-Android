@@ -5,7 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.nutritiontracker_android.data.local.LocalDatabase
+import com.example.nutritiontracker_android.data.local.UserPreferencesManager
+import com.example.nutritiontracker_android.data.repository.NutritionRepository
 import com.example.nutritiontracker_android.data.network.TokenManager
 import com.example.nutritiontracker_android.ui.login.LoginScreen
 import com.example.nutritiontracker_android.ui.list.ListScreen
@@ -18,18 +19,24 @@ private fun getCurrentDate(): String {
 
 @Composable
 fun AppNavigation(
-    tokenManager: TokenManager,
-    localDatabase: LocalDatabase
+    repository: NutritionRepository,
+    userPreferences: UserPreferencesManager,
+    tokenManager: TokenManager
 ) {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = "login") {
         composable("login") {
-            LoginScreen(navController = navController, tokenManager = tokenManager)
+            LoginScreen(
+                navController = navController,
+                userPreferences = userPreferences,
+                tokenManager = tokenManager
+            )
         }
         composable("list") {
             ListScreen(
                 navController = navController,
-                localDatabase = localDatabase,
+                repository = repository,
+                userPreferences = userPreferences,
                 tokenManager = tokenManager
             )
         }
@@ -40,7 +47,8 @@ fun AppNavigation(
                 navController = navController,
                 mealId = itemId,
                 date = date,
-                localDatabase = localDatabase,
+                repository = repository,
+                userPreferences = userPreferences,
                 tokenManager = tokenManager
             )
         }

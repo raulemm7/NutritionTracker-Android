@@ -23,8 +23,9 @@ import com.example.nutritiontracker_android.data.network.TokenManager
 @Composable
 fun LoginScreen(
     navController: NavController,
+    userPreferences: com.example.nutritiontracker_android.data.local.UserPreferencesManager,
     tokenManager: TokenManager,
-    loginViewModel: LoginViewModel = viewModel { LoginViewModel(tokenManager) }
+    loginViewModel: LoginViewModel = viewModel { LoginViewModel(userPreferences, tokenManager) }
 ) {
     val username = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }

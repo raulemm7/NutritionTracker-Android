@@ -4,15 +4,17 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nutritiontracker_android.data.Meal
-import com.example.nutritiontracker_android.data.local.LocalDatabase
-import com.example.nutritiontracker_android.data.network.DietApi
+import com.example.nutritiontracker_android.data.local.UserPreferencesManager
+import com.example.nutritiontracker_android.data.repository.NutritionRepository
 import com.example.nutritiontracker_android.data.network.TokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 class ListViewModel(
-    private val localDatabase: LocalDatabase,
+    private val repository: NutritionRepository,
+    private val userPreferences: UserPreferencesManager,
     private val tokenManager: TokenManager
 ) : ViewModel() {
 
@@ -47,21 +49,39 @@ class ListViewModel(
         fetchMeals()
     }
 
-    private fun fetchMeals() {
+    fun addMeal(name: String, mealType: String) {
         viewModelScope.launch {
-            val username = tokenManager.getUsername() ?: "user"
+            val username = userPreferences.getUsernameSync() ?: tokenManager.getUsername() ?: "user"
             val date = _selectedDate.value
             
-            try {
-                // Try API first
-                val apiMeals = DietApi.retrofitService.getMeals()
-                _meals.value = apiMeals
-                Log.d("ListViewModel", "Loaded meals from API for user: $username, date: $date")
-            } catch (e: Exception) {
-                // Fallback to local database with user-specific data
-                Log.d("ListViewModel", "Loading meals from local database for user: $username, date: $date")
-                _meals.value = localDatabase.getMeals(username, date)
-            }
+            // Generate new ID based on current max ID
+            val maxId = _meals.value.maxOfOrNull { it.id } ?: 0
+            val newMeal = Meal(
+                id = maxId + 1,
+                name = name,
+                mealType = mealType
+            )
+            
+            Log.d("ListViewModel", "Adding meal: $name (id=${newMeal.id}) for user: $username, date: $date")
+            repository.insertMeal(newMeal, username, date)
+            Log.d("ListViewModel", "Meal inserted, reloading list...")
+            
+            // Reload meals immediately
+            val reloadedMeals = repository.getMealsOnce(username, date)
+            _meals.value = reloadedMeals
+            Log.d("ListViewModel", "Meals reloaded: ${reloadedMeals.size} meals now in list")
+        }
+    }
+    
+    private fun fetchMeals() {
+        viewModelScope.launch {
+            val username = userPreferences.getUsernameSync() ?: tokenManager.getUsername() ?: "user"
+            val date = _selectedDate.value
+            Log.d("ListViewModel", "Fetching meals for user: $username, date: $date")
+            
+            // Load from Room database via repository
+            _meals.value = repository.getMealsOnce(username, date)
+            Log.d("ListViewModel", "Loaded ${_meals.value.size} meals from Room")
         }
     }
 }

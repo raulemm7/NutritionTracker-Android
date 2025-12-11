@@ -3,8 +3,7 @@ package com.example.nutritiontracker_android.ui.login
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.nutritiontracker_android.data.network.AuthApi
-import com.example.nutritiontracker_android.data.network.LoginRequest
+import com.example.nutritiontracker_android.data.local.UserPreferencesManager
 import com.example.nutritiontracker_android.data.network.TokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +16,10 @@ sealed class LoginResult {
     object Idle : LoginResult()
 }
 
-class LoginViewModel(private val tokenManager: TokenManager) : ViewModel() {
+class LoginViewModel(
+    private val userPreferences: UserPreferencesManager,
+    private val tokenManager: TokenManager
+) : ViewModel() {
 
     private val _loginResult = MutableStateFlow<LoginResult>(LoginResult.Idle)
     val loginResult: StateFlow<LoginResult> = _loginResult
@@ -47,8 +49,13 @@ class LoginViewModel(private val tokenManager: TokenManager) : ViewModel() {
                 
                 // Generate and save a mock JWT token
                 val mockToken = "jwt_token_${username}_${System.currentTimeMillis()}"
+                
+                // Save to both DataStore and old TokenManager
+                userPreferences.saveToken(mockToken)
+                userPreferences.saveUsername(username)
                 tokenManager.saveToken(mockToken)
                 tokenManager.saveUsername(username)
+                
                 _loginResult.value = LoginResult.Success
             } else {
                 _loginResult.value = LoginResult.Error("Invalid username or password")

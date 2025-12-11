@@ -7,44 +7,64 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.nutritiontracker_android.data.local.LocalDatabase
 
 @Composable
 fun ListScreen(
     navController: NavController,
-    localDatabase: LocalDatabase,
+    repository: com.example.nutritiontracker_android.data.repository.NutritionRepository,
+    userPreferences: com.example.nutritiontracker_android.data.local.UserPreferencesManager,
     tokenManager: com.example.nutritiontracker_android.data.network.TokenManager,
-    listViewModel: ListViewModel = viewModel { ListViewModel(localDatabase, tokenManager) }
+    listViewModel: ListViewModel = viewModel { ListViewModel(repository, userPreferences, tokenManager) }
 ) {
     val meals by listViewModel.meals.collectAsState()
     val selectedDate by listViewModel.selectedDate.collectAsState()
+
+    var showAddMealDialog by remember { mutableStateOf(false) }
+
+    if (showAddMealDialog) {
+        AddMealDialog(
+            onDismiss = { showAddMealDialog = false },
+            onConfirm = { name, type ->
+                listViewModel.addMeal(name, type)
+                showAddMealDialog = false
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text(
-            text = "Your Meals",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Your Meals",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            
+            FloatingActionButton(
+                onClick = { showAddMealDialog = true },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Text("+", style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(8.dp))
         
         // Date selector
         Card(
@@ -123,6 +143,91 @@ fun ListScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddMealDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, mealType: String) -> Unit
+) {
+    var mealName by remember { mutableStateOf("") }
+    var selectedType by remember { mutableStateOf("breakfast") }
+    val mealTypes = listOf("breakfast", "lunch", "dinner", "snack")
+    
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Add New Meal",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                
+                OutlinedTextField(
+                    value = mealName,
+                    onValueChange = { mealName = it },
+                    label = { Text("Meal Name") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                Text(
+                    text = "Meal Type",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    mealTypes.forEach { type ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedType = type }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selectedType == type,
+                                onClick = { selectedType = type }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = type.replaceFirstChar { it.uppercase() },
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    }
+                }
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Cancel")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            if (mealName.isNotBlank()) {
+                                onConfirm(mealName, selectedType)
+                            }
+                        },
+                        enabled = mealName.isNotBlank()
+                    ) {
+                        Text("Add")
                     }
                 }
             }

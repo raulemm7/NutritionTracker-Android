@@ -16,7 +16,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.nutritiontracker_android.data.local.LocalDatabase
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,9 +23,10 @@ fun EditScreen(
     navController: NavController,
     mealId: Int,
     date: String,
-    localDatabase: LocalDatabase,
+    repository: com.example.nutritiontracker_android.data.repository.NutritionRepository,
+    userPreferences: com.example.nutritiontracker_android.data.local.UserPreferencesManager,
     tokenManager: com.example.nutritiontracker_android.data.network.TokenManager,
-    editViewModel: EditViewModel = viewModel { EditViewModel(mealId, date, localDatabase, tokenManager) }
+    editViewModel: EditViewModel = viewModel { EditViewModel(mealId, date, repository, userPreferences, tokenManager) }
 ) {
     val meal by editViewModel.meal.collectAsState()
     val foods by editViewModel.foods.collectAsState()
