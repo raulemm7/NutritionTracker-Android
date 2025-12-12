@@ -47,11 +47,15 @@ fun ListScreen(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Network status banner at the top
+        com.example.nutritiontracker_android.ui.components.NetworkStatusBanner()
+        
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -189,6 +193,7 @@ fun ListScreen(
                     }
                 }
             }
+        }
         }
     }
 }

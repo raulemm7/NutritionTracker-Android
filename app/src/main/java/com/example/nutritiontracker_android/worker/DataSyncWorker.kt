@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Worker that periodically syncs local data with the server
- * Runs every 15 minutes when constraints are met
+ * Runs every 15 minutes
  */
 class DataSyncWorker(
     context: Context,
