@@ -113,6 +113,21 @@ fun ListScreen(
         
         Spacer(modifier = Modifier.height(8.dp))
         
+        // Sensor monitoring button
+        Button(
+            onClick = {
+                navController.navigate("sensor")
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.tertiary
+            )
+        ) {
+            Text("📱 Monitorul de Orientare")
+        }
+        
+        Spacer(modifier = Modifier.height(8.dp))
+        
         // Date selector
         Card(
             modifier = Modifier

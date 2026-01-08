@@ -11,6 +11,7 @@ import com.example.nutritiontracker_android.data.network.TokenManager
 import com.example.nutritiontracker_android.ui.login.LoginScreen
 import com.example.nutritiontracker_android.ui.list.ListScreen
 import com.example.nutritiontracker_android.ui.edit.EditScreen
+import com.example.nutritiontracker_android.ui.sensor.OrientationStatusScreen
 
 private fun getCurrentDate(): String {
     val formatter = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
@@ -51,6 +52,9 @@ fun AppNavigation(
                 userPreferences = userPreferences,
                 tokenManager = tokenManager
             )
+        }
+        composable("sensor") {
+            OrientationStatusScreen()
         }
     }
 }
