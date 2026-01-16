@@ -7,5 +7,6 @@ data class Food(
     val name: String,
     val calories: Int,
     @SerializedName("meal_id")
-    val mealId: Int
+    val mealId: Int,
+    val imagePath: String? = null
 )

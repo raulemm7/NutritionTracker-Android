@@ -24,5 +24,6 @@ data class FoodEntity(
     val calories: Int,
     val mealId: Int,
     val username: String,
-    val date: String // yyyy-MM-dd format
+    val date: String, // yyyy-MM-dd format
+    val imagePath: String? = null
 )
